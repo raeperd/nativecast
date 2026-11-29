@@ -1,5 +1,7 @@
 # nativecast PoC 검증 결과
 
+앱 UI는 이후 GPUI로 다시 만들었어요. 바뀐 점은 [gpui-rebuild.md](gpui-rebuild.md)에 있어요. 이 문서는 Native SDK PoC의 기록이에요.
+
 spec의 "먼저 검증할 위험" 여섯 항목을 실제 앱과 호스트로 확인한 기록이에요. 다섯 항목은 확인했고, 전역 단축키는 실제 키 입력 하나가 남았어요. 처음에는 화면이 잠겨 있었고, 잠금이 풀린 뒤 포커스를 다시 시험했어요. 이 프로세스에는 Accessibility 권한이 없어서(`AXIsProcessTrusted` 0) 키 이벤트를 보낼 수 없어요.
 
 UI 스택은 지금 Electrobun으로 바꾸지 않아요. 다만 이 판단은 실제 단축키와 실제 한글 입력을 사람이 확인할 때까지 잠정이에요.

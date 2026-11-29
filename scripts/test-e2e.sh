@@ -1,7 +1,6 @@
 #!/bin/sh
-# Builds the automation app and the host, then runs the end-to-end suite.
+# Runs the end-to-end suite: the real app against real extension files.
+# One app at a time, since each registers the global shortcut and a menu bar item.
 set -eu
-cd "$(dirname "$0")/.."
-./scripts/build-host.sh >/dev/null
-(cd app && ../scripts/native build -Dautomation=true --yes >/dev/null)
-bun test --timeout 30000 tests/e2e.test.ts
+cd "$(dirname "$0")/../app"
+cargo test --test e2e -- --test-threads=1 "$@"
