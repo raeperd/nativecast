@@ -28,27 +28,22 @@ use input::TextInput;
 actions!(launcher, [SelectNext, SelectPrevious, Activate, Hide]);
 
 pub enum Event {
-    /// An extension load, error, or removal, or a setup failure, shown in the status bar.
     Status(String),
     SearchStarted(u64),
     Row(u64, Row),
     SearchDone(u64),
     Hotkey,
     Menu(String),
-    /// A test command from stdin, see `control`.
     Control(String),
 }
 
 struct Launcher {
     input: Entity<TextInput>,
     engine: Arc<Engine>,
-    /// The query the last search was sent for.
     query: String,
     seq: u64,
-    /// True until every source has answered the current search.
     searching: bool,
     rows: Vec<Row>,
-    /// Application icons by bundle path. `None` while loading or when there is none.
     icons: HashMap<String, Option<Arc<Image>>>,
     selected: usize,
     status: SharedString,
@@ -82,7 +77,7 @@ fn main() {
             }
         })
         .detach();
-        // Control+Option+Space. Option+Space is often taken by other launchers.
+        // Not Option+Space, which other launchers often take.
         let hotkeys = GlobalHotKeyManager::new().expect("hotkey manager");
         let hotkey = HotKey::new(Some(Modifiers::CONTROL | Modifiers::ALT), Code::Space);
         if let Err(error) = hotkeys.register(hotkey) {
@@ -181,7 +176,6 @@ impl Launcher {
         cx.notify();
     }
 
-    /// Reads the icon once per path, off the main thread.
     fn load_icon(&mut self, path: String, cx: &mut Context<Self>) {
         if self.icons.contains_key(&path) {
             return;
@@ -219,7 +213,6 @@ impl Launcher {
         if self.window.is_some() { self.hide(cx) } else { self.show(cx) }
     }
 
-    /// The window opens on an empty search, which lists often-opened apps.
     fn show(&mut self, cx: &mut Context<Self>) {
         self.rows.clear();
         self.selected = 0;
@@ -290,8 +283,6 @@ impl Launcher {
         self.hide(cx);
     }
 
-    /// Test commands, read from stdin when NATIVECAST_CONTROL is set. They call the
-    /// same code as the keys and menu, and `snapshot` prints the state as JSON.
     fn control(&mut self, command: &str, cx: &mut Context<Self>) {
         let (name, argument) = command.split_once(' ').unwrap_or((command, ""));
         match name {

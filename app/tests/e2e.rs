@@ -34,7 +34,6 @@ struct Row {
 }
 
 impl Snapshot {
-    /// Result titles from top to bottom.
     fn titles(&self) -> Vec<&str> {
         self.rows.iter().map(|row| row.title.as_str()).collect()
     }
@@ -52,7 +51,6 @@ impl Launcher {
         Self::start_with_opened(&[])
     }
 
-    /// Starts with `opened` apps already counted as opened once, just now.
     fn start_with_opened(opened: &[&str]) -> Self {
         static NEXT: AtomicUsize = AtomicUsize::new(0);
         let home = std::env::temp_dir().join(format!(
@@ -131,12 +129,10 @@ impl Launcher {
         self.wait_for(&format!("row {title:?}"), |s| s.titles().contains(&title))
     }
 
-    /// The finished search for `query`.
     fn results(&mut self, query: &str) -> Snapshot {
         self.wait_for(&format!("results for {query:?}"), |s| s.query == query && !s.searching)
     }
 
-    /// Waits for a status change after `after` that starts with `prefix`.
     fn status(&mut self, prefix: &str, after: u64) -> Snapshot {
         self.wait_for(&format!("status {prefix:?}"), |s| s.status_events > after && s.status.starts_with(prefix))
     }

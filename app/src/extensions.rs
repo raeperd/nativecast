@@ -1,10 +1,5 @@
-// Search across the built-in application source and Lua extensions.
-//
-// An extension is `<name>.lua` or a folder with `init.lua` in the extensions
-// folder. It returns a table with `search(query, ctx)`, and optionally
-// `keyword` and `query(query)`, as in README.md. Each extension runs on
-// its own thread with its own Lua state, so a slow or broken one leaves the
-// others alone. Saving a file reloads that extension.
+// Each extension runs on its own thread with its own Lua state, so a slow or
+// broken one leaves the others alone.
 //
 // Only the latest search counts. Older searches see `ctx.cancelled()` turn
 // true, `nativecast.sleep` returns false, and a busy loop is stopped.
@@ -25,7 +20,6 @@ use smol::channel::Sender;
 use crate::Event;
 use crate::apps::Apps;
 
-/// How long loading a file, a search, or a query hook may run.
 const TIMEOUT: Duration = Duration::from_secs(5);
 const RELOAD_DEBOUNCE: Duration = Duration::from_millis(50);
 
@@ -44,7 +38,6 @@ pub struct Row {
     pub icon: Option<String>,
 }
 
-/// A loaded extension, as the search side sees it.
 #[derive(Clone)]
 struct Extension {
     jobs: mpsc::Sender<Job>,
@@ -67,7 +60,6 @@ pub struct Engine {
 }
 
 impl Engine {
-    /// Loads every extension, reports `Ready`, then watches the folder.
     pub fn start(events: Sender<Event>) -> Arc<Self> {
         let home = PathBuf::from(std::env::var_os("HOME").expect("HOME"));
         let dir = std::env::var_os("NATIVECAST_EXTENSIONS_DIR")
@@ -112,7 +104,6 @@ impl Engine {
                     query = changed;
                 }
             }
-            // `stock 삼성` runs only the source with keyword `stock`, with query `삼성`.
             let (first, rest) = query.split_once(' ').unwrap_or((&query, ""));
             let keyword = extensions.iter().any(|(_, ext)| ext.keyword.as_deref() == Some(first)).then_some(first);
             let text = if keyword.is_some() { rest.trim() } else { query.trim() };
@@ -146,7 +137,6 @@ impl Engine {
         });
     }
 
-    /// Opens the application and counts the open for ranking.
     pub fn open(self: &Arc<Self>, path: String) {
         let engine = self.clone();
         thread::spawn(move || {
@@ -159,7 +149,6 @@ impl Engine {
         _ = self.events.send_blocking(Event::Status(message));
     }
 
-    /// Reloads each changed extension once things are quiet for RELOAD_DEBOUNCE.
     /// Reloads run one at a time on this thread, so a slow load cannot finish after a later removal.
     fn watch(&self) {
         let (changes, paths) = mpsc::channel();
@@ -223,15 +212,12 @@ impl Engine {
     }
 }
 
-/// The time limit and seq of the call running now, which the instruction hook checks.
 #[derive(Clone, Copy)]
 struct Call {
     seq: Option<u64>,
     deadline: Instant,
 }
 
-/// The extension thread: loads the file, reports through `loaded`, then serves jobs
-/// until the extension is replaced or removed and `queue` closes.
 fn run(
     name: &str,
     entry: &Path,
@@ -316,7 +302,6 @@ fn run(
     }
 }
 
-/// `ctx.cancelled()` turns true once the user types again.
 fn context(lua: &Lua, seq: u64, current: &Arc<AtomicU64>) -> mlua::Result<Table> {
     let current = current.clone();
     let ctx = lua.create_table()?;
@@ -324,8 +309,6 @@ fn context(lua: &Lua, seq: u64, current: &Arc<AtomicU64>) -> mlua::Result<Table>
     Ok(ctx)
 }
 
-/// The `nativecast` global: http.get, json.decode, url.encode, and sleep.
-/// `require` also finds modules in the extension's folder.
 fn install_api(
     lua: &Lua,
     dir: &Path,
@@ -396,8 +379,6 @@ fn install_api(
     lua.globals().set("nativecast", api)
 }
 
-/// Items are tables with `title`, and optionally `subtitle`, `url`, `copy`, and `icon`.
-/// Enter opens `url`, or else copies `copy`, or else the title.
 fn parse_items(name: &str, dir: &Path, items: Value) -> mlua::Result<Vec<Row>> {
     let Value::Table(items) = items else { return Ok(Vec::new()) };
     items

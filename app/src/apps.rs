@@ -1,7 +1,5 @@
-// Built-in source: applications in the standard folders. The folders are read
-// on every search, so an app installed while the launcher runs shows up at once.
-// Results are ordered by how well the name matches, then by how often and how
-// recently the app was opened from the launcher.
+// The folders are read on every search, so an app installed while the launcher
+// runs shows up at once.
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -36,7 +34,6 @@ pub struct Apps {
 }
 
 impl Apps {
-    /// Reads NATIVECAST_APP_DIRS (colon separated) and NATIVECAST_USAGE_FILE, which tests point at temporary paths.
     pub fn from_env(home: &Path) -> Self {
         let dirs = match std::env::var("NATIVECAST_APP_DIRS") {
             Ok(dirs) => dirs.split(':').map(PathBuf::from).collect(),
@@ -66,7 +63,6 @@ impl Apps {
         ranked.into_iter().take(MAX_RESULTS).map(|(_, app)| app).collect()
     }
 
-    /// What an empty search shows: the apps opened most.
     pub fn suggested(&self) -> Vec<App> {
         let usage = self.usage.lock().unwrap();
         let mut apps: Vec<App> = self.list().into_iter().filter(|app| usage.contains_key(&app.path)).collect();
@@ -85,7 +81,6 @@ impl Apps {
         _ = std::fs::write(&self.usage_file, serde_json::to_vec(&*usage).unwrap());
     }
 
-    /// Apps in each folder and one level of subfolders, such as Utilities.
     fn list(&self) -> Vec<App> {
         let mut apps = Vec::new();
         for dir in &self.dirs {
@@ -112,14 +107,12 @@ fn app(path: &Path, file: &str) -> App {
     App { name: file.trim_end_matches(".app").nfc().collect(), path: path.to_string_lossy().into_owned() }
 }
 
-/// A missing folder or a plain file reads as empty.
 fn names(dir: &Path) -> Vec<String> {
     std::fs::read_dir(dir)
         .map(|entries| entries.filter_map(|entry| entry.ok()?.file_name().into_string().ok()).collect())
         .unwrap_or_default()
 }
 
-/// Opens halve every ten days, so daily use outranks one open last month.
 fn decayed_opens(usage: &HashMap<String, Usage>, path: &str) -> f64 {
     usage.get(path).map_or(0., |used| used.count * 0.5_f64.powf((now_ms() - used.at) / HALF_LIFE_MS))
 }
@@ -128,8 +121,6 @@ fn now_ms() -> f64 {
     SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_millis() as f64
 }
 
-/// Whole name 100, name prefix 80, word prefix 60, word initials 50, substring
-/// 40, letters in order 20. `tt` finds TickTick and `clc` finds Calculator.
 fn match_score(query: &str, name: &str) -> Option<f64> {
     let needle = query.to_lowercase();
     let lower = name.to_lowercase();
@@ -159,7 +150,6 @@ fn match_score(query: &str, name: &str) -> Option<f64> {
     wanted.peek().is_none().then_some(20.)
 }
 
-/// Lowercase words split at spaces, `-`, `_`, `.`, and lower-to-upper case changes.
 fn words(name: &str) -> Vec<String> {
     let mut words = vec![String::new()];
     let mut previous_lower = false;

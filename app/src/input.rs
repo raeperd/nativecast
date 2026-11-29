@@ -23,7 +23,6 @@ pub fn bind_keys(cx: &mut App) {
     ]);
 }
 
-/// Emitted whenever the text changes, including composition updates.
 pub struct Changed;
 
 pub struct TextInput {
@@ -60,7 +59,6 @@ impl TextInput {
         self.marked_range.is_some()
     }
 
-    /// Replaces the whole text, dropping any composition.
     pub fn set_text(&mut self, text: &str, cx: &mut Context<Self>) {
         self.marked_range = None;
         self.replace(0..self.content.len(), text, cx);
@@ -213,7 +211,6 @@ impl EntityInputHandler for TextInput {
     }
 }
 
-/// Shapes and paints the text with the composition underlined, and registers the field with the input method.
 fn paint(input: &Entity<TextInput>, bounds: Bounds<Pixels>, window: &mut Window, cx: &mut App) {
     let this = input.read(cx);
     let style = window.text_style();
