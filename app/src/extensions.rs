@@ -2,7 +2,7 @@
 //
 // An extension is `<name>.lua` or a folder with `init.lua` in the extensions
 // folder. It returns a table with `search(query, ctx)`, and optionally
-// `keyword` and `query(query)`; see docs/extensions.md. Each extension runs on
+// `keyword` and `query(query)`, as in README.md. Each extension runs on
 // its own thread with its own Lua state, so a slow or broken one leaves the
 // others alone. Saving a file reloads that extension.
 //
